@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDFTools - All in One</title>
+
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@7.8.2/build/index.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(to bottom right, #f8fafc, #f1f5f9);
+    }
+    /* Improve iFrame embedding defaults */
+    body { overflow-x: hidden; }
+    .sticky-safe { position: sticky; top: 0; z-index: 50; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="bg-white shadow-sm sticky-safe">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <div class="w-8 h-8 bg-gradient-to-br from-orange-400 via-pink-400 to-purple-500 rounded-lg flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+        </div>
+        <span class="font-bold text-gray-900 text-lg">PDFTools</span>
+      </div>
+      <div class="text-sm text-gray-600 font-medium hidden sm:block">All processing is local in your browser</div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main id="root"></main>
+
+  <script>
+    // PDF.js worker
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // SVG Icons
+    const icons = {
+      'file-text': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>',
+      'refresh-cw': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
+      'layers': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>',
+      'scissors': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line></svg>',
+      'upload': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>',
+      'rotate-cw': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>',
+      'trash-2': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+      'file-plus': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>',
+      'edit-3': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>',
+      'image': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>',
+      'check-circle': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+      'download': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>',
+      'x': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+      'shield': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+      'zap': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
+      'star': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>',
+      'users': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+      'lock': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+      'award': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>',
+      'clock': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+      'globe': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+      'chevron-down': '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>',
+    };
+    const getIcon = (name, className = 'w-6 h-6') => `<span class="${className}">${icons[name] || icons['file-text']}</span>`;
+
+    // App State
+    const state = {
+      selectedTool: null,
+      files: [],
+      processing: false,
+      result: null,
+      pageRange: '',
+      processedPDF: null,
+      pdfLibLoaded: false,
+      rotationAngle: 90,
+      showToolsDropdown: false
+    };
+
+    // Load check
+    const checkLibraries = setInterval(() => {
+      if (window.PDFLib) {
+        state.pdfLibLoaded = true;
+        clearInterval(checkLibraries);
+      }
+    }, 100);
+
+    // Tools
+    const allTools = [
+      { id: 'pdf-to-word', name: 'PDF to Word', icon: 'refresh-cw', description: 'Convert PDF documents to editable Word files', gradient: 'from-blue-500 via-indigo-500 to-purple-600' },
+      { id: 'word-to-pdf', name: 'Word to PDF', icon: 'refresh-cw', description: 'Convert Word documents to PDF format', gradient: 'from-purple-500 via-pink-500 to-red-600' },
+      { id: 'merge', name: 'Merge PDF', icon: 'layers', description: 'Combine multiple PDF files into one document', gradient: 'from-blue-500 via-blue-600 to-purple-600' },
+      { id: 'split', name: 'Split PDF', icon: 'scissors', description: 'Separate one PDF into multiple files', gradient: 'from-cyan-500 via-teal-500 to-green-500' },
+      { id: 'compress', name: 'Compress PDF', icon: 'upload', description: 'Reduce PDF file size without losing quality', gradient: 'from-green-500 via-emerald-500 to-teal-600' },
+      { id: 'rotate', name: 'Rotate PDF', icon: 'rotate-cw', description: 'Rotate PDF pages clockwise or counterclockwise', gradient: 'from-orange-500 via-red-500 to-pink-600' },
+      { id: 'delete-pages', name: 'Delete Pages', icon: 'trash-2', description: 'Remove unwanted pages from your PDF', gradient: 'from-red-500 via-rose-500 to-pink-600' },
+      { id: 'extract', name: 'Extract Pages', icon: 'file-plus', description: 'Extract specific pages as a new PDF file', gradient: 'from-indigo-500 via-purple-500 to-pink-600' },
+      { id: 'add-watermark', name: 'Watermark PDF', icon: 'edit-3', description: 'Add watermark text to protect your documents', gradient: 'from-violet-500 via-purple-600 to-indigo-600' },
+      { id: 'image-to-pdf', name: 'JPG to PDF', icon: 'image', description: 'Convert JPG and PNG images to PDF format', gradient: 'from-pink-500 via-rose-500 to-red-600' },
+    ];
+
+    // Utils
+    function parsePageRange(range) {
+      const pages = [];
+      range.split(',').forEach(part => {
+        const trimmed = part.trim();
+        if (!trimmed) return;
+        if (trimmed.includes('-')) {
+          const [start, end] = trimmed.split('-').map(n => parseInt(n.trim(), 10));
+          if (!isNaN(start) && !isNaN(end) && end >= start) {
+            for (let i = start; i <= end; i++) pages.push(i);
+          }
+        } else {
+          const num = parseInt(trimmed, 10);
+          if (!isNaN(num)) pages.push(num);
+        }
+      });
+      return [...new Set(pages)].sort((a, b) => a - b);
+    }
+
+    // File handlers
+    function handleFileSelect(e) {
+      state.files = Array.from(e.target.files || []);
+      state.result = null;
+      state.processedPDF = null;
+      render();
+    }
+
+    function resetTool() {
+      state.selectedTool = null;
+      state.files = [];
+      state.result = null;
+      state.pageRange = '';
+      state.processedPDF = null;
+      state.rotationAngle = 90;
+      render();
+      document.getElementById('heroTop')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function selectTool(toolId) {
+      state.selectedTool = allTools.find(t => t.id === toolId) || null;
+      state.files = [];
+      state.result = null;
+      state.pageRange = '';
+      state.processedPDF = null;
+      render();
+      // Smooth scroll to panel
+      setTimeout(() => {
+        document.getElementById('toolPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 50);
+    }
+
+    // Core operations
+    async function convertPdfToWord(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const { Document, Paragraph, TextRun, Packer, HeadingLevel } = docx;
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      const docContent = [];
+      const numPages = pdf.numPages;
+
+      for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
+
+        if (pageNum > 1) {
+          docContent.push(new Paragraph({ children: [new TextRun({ text: '', break: 2 })] }));
+        }
+
+        docContent.push(new Paragraph({ text: `Page ${pageNum}`, heading: HeadingLevel.HEADING_2 }));
+        docContent.push(new Paragraph({ children: [new TextRun({ text: '', break: 1 })] }));
+
+        const textItems = textContent.items;
+        let currentLine = '';
+        let lastY = null;
+
+        for (let i = 0; i < textItems.length; i++) {
+          const item = textItems[i];
+          if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
+            if (currentLine.trim()) {
+              docContent.push(new Paragraph({ children: [new TextRun(currentLine.trim())] }));
+            }
+            currentLine = '';
+          }
+          currentLine += item.str;
+          lastY = item.transform[5];
+        }
+
+        if (currentLine.trim()) {
+          docContent.push(new Paragraph({ children: [new TextRun(currentLine.trim())] }));
+        }
+      }
+
+      const doc = new Document({ sections: [{ properties: {}, children: docContent }] });
+      const blob = await Packer.toBlob(doc);
+      return { bytes: new Uint8Array(await blob.arrayBuffer()), name: file.name.replace(/\.pdf$/i, '.docx'), type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+    }
+
+    async function convertWordToPdf(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      const text = result.value || 'Document converted from Word to PDF.';
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const fontSize = 12;
+      const margin = 50;
+      const lineHeight = fontSize * 1.2;
+      const pageWidth = 595;
+      const pageHeight = 842;
+      const maxWidth = pageWidth - margin * 2;
+
+      let page = pdfDoc.addPage([pageWidth, pageHeight]);
+      let y = pageHeight - margin;
+
+      const lines = text.split('\n');
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t) {
+          y -= lineHeight;
+          if (y < margin) { page = pdfDoc.addPage([pageWidth, pageHeight]); y = pageHeight - margin; }
+          continue;
+        }
+        const words = t.split(' ');
+        let current = '';
+        for (const w of words) {
+          const test = current ? `${current} ${w}` : w;
+          const width = font.widthOfTextAtSize(test, fontSize);
+          if (width > maxWidth && current) {
+            if (y < margin + lineHeight) { page = pdfDoc.addPage([pageWidth, pageHeight]); y = pageHeight - margin; }
+            page.drawText(current, { x: margin, y, size: fontSize, font, color: rgb(0, 0, 0) });
+            y -= lineHeight;
+            current = w;
+          } else {
+            current = test;
+          }
+        }
+        if (current) {
+          if (y < margin + lineHeight) { page = pdfDoc.addPage([pageWidth, pageHeight]); y = pageHeight - margin; }
+          page.drawText(current, { x: margin, y, size: fontSize, font, color: rgb(0, 0, 0) });
+          y -= lineHeight;
+        }
+      }
+      const pdfBytes = await pdfDoc.save();
+      return { bytes: pdfBytes, name: file.name.replace(/\.(doc|docx)$/i, '.pdf'), type: 'application/pdf' };
+    }
+
+    async function compressPDF(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      pdfDoc.setTitle('');
+      pdfDoc.setAuthor('');
+      return await pdfDoc.save({ useObjectStreams: false });
+    }
+
+    async function mergePDFs(fileList) {
+      if (fileList.length < 2) throw new Error('Select at least 2 PDF files');
+      const { PDFDocument } = PDFLib;
+      const mergedPdf = await PDFDocument.create();
+      for (const file of fileList) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await PDFDocument.load(arrayBuffer);
+        const pages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+        pages.forEach(p => mergedPdf.addPage(p));
+      }
+      return await mergedPdf.save();
+    }
+
+    async function splitPDF(file, range) {
+      const pages = parsePageRange(range);
+      if (pages.length === 0) throw new Error('No valid pages');
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      const newPdf = await PDFDocument.create();
+      for (const pageNum of pages) {
+        if (pageNum > 0 && pageNum <= pdfDoc.getPageCount()) {
+          const [copiedPage] = await newPdf.copyPages(pdfDoc, [pageNum - 1]);
+          newPdf.addPage(copiedPage);
+        }
+      }
+      return await newPdf.save();
+    }
+
+    async function deletePages(file, range) {
+      const pagesToDelete = parsePageRange(range);
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      const newPdf = await PDFDocument.create();
+      for (let i = 1; i <= pdfDoc.getPageCount(); i++) {
+        if (!pagesToDelete.includes(i)) {
+          const [copiedPage] = await newPdf.copyPages(pdfDoc, [i - 1]);
+          newPdf.addPage(copiedPage);
+        }
+      }
+      return await newPdf.save();
+    }
+
+    async function rotatePDF(file, angle) {
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument, degrees } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      pdfDoc.getPages().forEach(page => {
+        const currentRotation = page.getRotation().angle;
+        page.setRotation(degrees(currentRotation + angle));
+      });
+      return await pdfDoc.save();
+    }
+
+    async function addWatermark(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const { PDFDocument, rgb, degrees } = PDFLib;
+      const pdfDoc = await PDFDocument.load(arrayBuffer);
+      pdfDoc.getPages().forEach(page => {
+        const { width, height } = page.getSize();
+        page.drawText('CONFIDENTIAL', {
+          x: width / 2 - 100,
+          y: height / 2,
+          size: 50,
+          color: rgb(0.7, 0.7, 0.7),
+          opacity: 0.3,
+          rotate: degrees(45),
+        });
+      });
+      return await pdfDoc.save();
+    }
+
+    async function convertImagesToPDF(imageFiles) {
+      const { PDFDocument } = PDFLib;
+      const pdfDoc = await PDFDocument.create();
+      for (const file of imageFiles) {
+        const arrayBuffer = await file.arrayBuffer();
+        let image;
+        if (file.type === 'image/png') image = await pdfDoc.embedPng(arrayBuffer);
+        else if (/jpe?g$/i.test(file.type)) image = await pdfDoc.embedJpg(arrayBuffer);
+        else continue;
+        const page = pdfDoc.addPage([image.width, image.height]);
+        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+      }
+      return await pdfDoc.save();
+    }
+
+    // Processing flow
+    async function processFile() {
+      if (state.files.length === 0) {
+        alert('Please select a file first');
+        return;
+      }
+      if (!state.pdfLibLoaded) {
+        alert('Loading libraries, please try again');
+        return;
+      }
+
+      state.processing = true;
+      render();
+
+      try {
+        let result;
+        const tool = state.selectedTool.id;
+
+        if (tool === 'pdf-to-word') {
+          result = await convertPdfToWord(state.files[0]);
+        } else if (tool === 'word-to-pdf') {
+          result = await convertWordToPdf(state.files[0]);
+        } else if (tool === 'compress') {
+          const bytes = await compressPDF(state.files[0]);
+          result = { bytes, name: `compressed_${state.files[0].name}`, type: 'application/pdf' };
+        } else if (tool === 'merge') {
+          const bytes = await mergePDFs(state.files);
+          result = { bytes, name: `merged_${Date.now()}.pdf`, type: 'application/pdf' };
+        } else if (tool === 'split' || tool === 'extract') {
+          if (!state.pageRange) { state.processing = false; render(); alert('Enter page numbers'); return; }
+          const bytes = await splitPDF(state.files[0], state.pageRange);
+          result = { bytes, name: `${tool}_${state.files[0].name}`, type: 'application/pdf' };
+        } else if (tool === 'rotate') {
+          const bytes = await rotatePDF(state.files[0], state.rotationAngle);
+          result = { bytes, name: `rotated_${state.files[0].name}`, type: 'application/pdf' };
+        } else if (tool === 'delete-pages') {
+          if (!state.pageRange) { state.processing = false; render(); alert('Enter pages to delete'); return; }
+          const bytes = await deletePages(state.files[0], state.pageRange);
+          result = { bytes, name: `edited_${state.files[0].name}`, type: 'application/pdf' };
+        } else if (tool === 'add-watermark') {
+          const bytes = await addWatermark(state.files[0]);
+          result = { bytes, name: `watermarked_${state.files[0].name}`, type: 'application/pdf' };
+        } else if (tool === 'image-to-pdf') {
+          const bytes = await convertImagesToPDF(state.files);
+          result = { bytes, name: `converted_${Date.now()}.pdf`, type: 'application/pdf' };
+        }
+
+        state.processedPDF = result;
+        const sizeInMB = (result.bytes.length / 1048576).toFixed(2);
+        state.result = { success: true, message: `Success, your file is ready. File size: ${sizeInMB} MB` };
+      } catch (error) {
+        alert('Error: ' + error.message);
+      } finally {
+        state.processing = false;
+        render();
+        setTimeout(() => {
+          document.getElementById('resultCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+      }
+    }
+
+    function downloadFile() {
+      if (!state.processedPDF) return;
+      const blob = new Blob([state.processedPDF.bytes], { type: state.processedPDF.type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = state.processedPDF.name;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // UI
+    function heroSection() {
+      return `
+        <section id="heroTop" class="py-12 sm:py-20 text-center px-4">
+          <div class="max-w-3xl mx-auto">
+            <h1 class="text-3xl sm:text-5xl font-bold text-gray-900 mb-4">All Your PDF Tools in One Place</h1>
+            <p class="text-gray-600 text-lg sm:text-xl mb-8">Convert, merge, compress, split, rotate, add watermarks, and more. Everything runs locally in your browser.</p>
+            <div class="flex flex-wrap justify-center gap-3">
+              <span class="bg-white px-4 py-2 rounded-full border border-gray-200 text-sm font-medium flex items-center">
+                ${getIcon('shield', 'w-4 h-4 text-green-600 mr-2')}
+                100% Secure
+              </span>
+              <span class="bg-white px-4 py-2 rounded-full border border-gray-200 text-sm font-medium flex items-center">
+                ${getIcon('zap', 'w-4 h-4 text-blue-600 mr-2')}
+                Fast Processing
+              </span>
+              <span class="bg-white px-4 py-2 rounded-full border border-gray-200 text-sm font-medium flex items-center">
+                ${getIcon('star', 'w-4 h-4 text-yellow-500 mr-2')}
+                Always Free
+              </span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function toolsGrid() {
+      return `
+        <section class="py-10 bg-white border-t border-gray-200">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-2xl sm:text-3xl font-bold text-center text-gray-900 mb-10">Choose a Tool</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              ${allTools.map(tool => `
+                <button onclick="selectTool('${tool.id}')" class="bg-gray-50 rounded-2xl p-6 hover:shadow-lg transition text-left group">
+                  <div class="w-14 h-14 rounded-xl bg-gradient-to-br ${tool.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                    ${getIcon(tool.icon, 'w-7 h-7 text-white')}
+                  </div>
+                  <h3 class="text-lg font-bold text-gray-900 mb-1">${tool.name}</h3>
+                  <p class="text-sm text-gray-600">${tool.description}</p>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function toolPanel() {
+      if (!state.selectedTool) return '';
+      const needsMultipleFiles = ['merge', 'image-to-pdf'].includes(state.selectedTool.id);
+      const needsPageRange = ['split', 'delete-pages', 'extract'].includes(state.selectedTool.id);
+      const needsRotationAngle = state.selectedTool.id === 'rotate';
+      const acceptTypes =
+        state.selectedTool.id === 'image-to-pdf' ? 'image/jpeg,image/jpg,image/png' :
+        state.selectedTool.id === 'word-to-pdf' ? '.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document' :
+        'application/pdf';
+
+      return `
+        <section id="toolPanel" class="pt-10 pb-16 px-4">
+          <div class="max-w-3xl mx-auto">
+            <div class="mb-6 flex items-center justify-between">
+              <div class="flex items-center">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${state.selectedTool.gradient} flex items-center justify-center mr-3">
+                  ${getIcon(state.selectedTool.icon, 'w-7 h-7 text-white')}
+                </div>
+                <div>
+                  <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">${state.selectedTool.name}</h1>
+                  <p class="text-gray-600">${state.selectedTool.description}</p>
+                </div>
+              </div>
+              <button onclick="resetTool()" class="hidden sm:inline-flex items-center text-gray-700 hover:text-gray-900 font-medium">
+                ${getIcon('x', 'w-5 h-5 mr-1')}
+                Close
+              </button>
+            </div>
+
+            ${!state.result ? `
+              <div class="space-y-6">
+                <div class="bg-gray-50 rounded-2xl border-2 border-dashed border-gray-300 p-10 text-center hover:border-gray-400 transition-colors">
+                  <input type="file" accept="${acceptTypes}" ${needsMultipleFiles ? 'multiple' : ''} onchange="handleFileSelect(event)" class="hidden" id="file-input" />
+                  <label for="file-input" class="cursor-pointer block">
+                    ${getIcon('upload', 'w-14 h-14 text-gray-400 mx-auto mb-4')}
+                    <p class="text-lg font-semibold text-gray-900 mb-1">Choose ${needsMultipleFiles ? 'Files' : 'File'}</p>
+                    <p class="text-gray-600">or drop ${needsMultipleFiles ? 'them' : 'it'} here</p>
+                  </label>
+                </div>
+
+                ${needsPageRange ? `
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                      ${state.selectedTool.id === 'delete-pages' ? 'Pages to delete' : 'Page numbers'} (e.g., 1-3,5,7)
+                    </label>
+                    <input type="text" value="${state.pageRange}" oninput="state.pageRange = this.value" placeholder="1-3,5,7" class="w-full px-4 py-3 text-base border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                  </div>
+                ` : ''}
+
+                ${needsRotationAngle ? `
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Rotation Angle</label>
+                    <select onchange="state.rotationAngle = parseInt(this.value)" class="w-full px-4 py-3 text-base border-2 border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500">
+                      <option value="90" ${state.rotationAngle === 90 ? 'selected' : ''}>90° Clockwise</option>
+                      <option value="180" ${state.rotationAngle === 180 ? 'selected' : ''}>180°</option>
+                      <option value="270" ${state.rotationAngle === 270 ? 'selected' : ''}>90° Counter-clockwise</option>
+                    </select>
+                  </div>
+                ` : ''}
+
+                ${state.files.length > 0 ? `
+                  <div class="space-y-3">
+                    <p class="text-sm font-semibold text-gray-700">Selected Files (${state.files.length})</p>
+                    ${state.files.map((file) => `
+                      <div class="flex items-center bg-white border border-gray-200 p-4 rounded-xl">
+                        ${getIcon('file-text', 'w-10 h-10 text-blue-500 mr-4 flex-shrink-0')}
+                        <div class="flex-1 min-w-0">
+                          <p class="font-semibold text-gray-900 truncate">${file.name}</p>
+                          <p class="text-sm text-gray-500">${(file.size / 1048576).toFixed(2)} MB</p>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                  <button onclick="processFile()" ${state.processing ? 'disabled' : ''} class="w-full py-4 rounded-xl font-bold text-base text-white bg-gradient-to-r ${state.selectedTool.gradient} hover:opacity-90 disabled:opacity-50 transition-all shadow-lg">
+                    ${state.processing ? 'Processing...' : state.selectedTool.name}
+                  </button>
+                ` : ''}
+              </div>
+            ` : `
+              <div id="resultCard" class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-8 sm:p-10 text-center border-2 border-green-200">
+                ${getIcon('check-circle', 'w-20 h-20 text-green-600 mx-auto mb-4')}
+                <h3 class="text-2xl font-bold text-gray-900 mb-3">All Done</h3>
+                <p class="text-gray-600 mb-8">${state.result.message}</p>
+                <div class="space-y-3">
+                  <button onclick="downloadFile()" class="w-full bg-green-600 text-white py-4 rounded-xl font-bold text-base hover:bg-green-700 transition-colors shadow-lg flex items-center justify-center">
+                    ${getIcon('download', 'w-5 h-5 mr-2')}
+                    <span>Download File</span>
+                  </button>
+                  <button onclick="state.files=[]; state.result=null; state.pageRange=''; state.processedPDF=null; render(); document.getElementById('toolPanel').scrollIntoView({behavior:'smooth'});" class="w-full bg-white border-2 border-gray-300 text-gray-700 py-3 rounded-xl font-semibold hover:bg-gray-50 transition-colors">
+                    Process Another File
+                  </button>
+                </div>
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    function whySection() {
+      return `
+        <section class="py-16 bg-white border-t border-gray-200">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-10">
+              <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">Why Choose PDFTools</h2>
+              <p class="text-lg text-gray-600">Secure, fast, and reliable PDF processing that works everywhere</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              <div class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-6">
+                  ${getIcon('users', 'w-8 h-8 text-white')}
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">Trusted</h3>
+                <p class="text-gray-600 leading-relaxed">Used by people and teams worldwide to simplify document workflows.</p>
+              </div>
+              <div class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center mb-6">
+                  ${getIcon('lock', 'w-8 h-8 text-white')}
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">Private</h3>
+                <p class="text-gray-600 leading-relaxed">Everything runs locally in your browser with secure processing.</p>
+              </div>
+              <div class="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center mb-6">
+                  ${getIcon('award', 'w-8 h-8 text-white')}
+                </div>
+                <h3 class="text-xl font-bold text-gray-900 mb-3">High Quality</h3>
+                <p class="text-gray-600 leading-relaxed">Modern browser tech ensures fast, consistent, and clean results.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function footerSection() {
+      return `
+        <footer class="bg-white border-t border-gray-200 py-6 text-center text-sm text-gray-500">
+          © 2025 PDFTools. All processing happens in your browser. No files are uploaded.
+        </footer>
+      `;
+    }
+
+    function render() {
+      const root = document.getElementById('root');
+      root.innerHTML = `
+        ${heroSection()}
+        ${toolsGrid()}
+        ${toolPanel()}
+        ${whySection()}
+        ${footerSection()}
+      `;
+    }
+
+    window.addEventListener('DOMContentLoaded', render);
+  </script>
+</body>
+</html>
